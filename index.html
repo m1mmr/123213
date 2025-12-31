@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnonChat — Анонимный чат</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #5e6dff;
+            --primary-dark: #4a56cc;
+            --bg: #f5f7fb;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --text-light: #718096;
+            --border: #e2e8f0;
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            --radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            height: calc(100vh - 80px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: var(--primary);
+            color: white;
+            text-align: center;
+        }
+
+        .chat-header h2 {
+            font-size: 1.6rem;
+            margin-bottom: 4px;
+        }
+
+        .chat-header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: var(--bg);
+        }
+
+        #messages {
+            list-style: none;
+        }
+
+        .message {
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.my {
+            align-items: flex-end;
+        }
+
+        .bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message:not(.my) .bubble {
+            background: white;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.my .bubble {
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message .username {
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+            color: var(--primary);
+        }
+
+        .message.my .username {
+            color: #c3c8ff;
+        }
+
+        .file-link {
+            color: inherit;
+            text-decoration: underline;
+            margin-top: 8px;
+            display: inline-block;
+        }
+
+        .chat-footer {
+            padding: 16px;
+            background: white;
+            border-top: 1px solid var(--border);
+        }
+
+        .message-input-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        #msg-input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            font-size: 1rem;
+        }
+
+        #msg-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .attach-btn {
+            width: 44px;
+            height: 44px;
+            background: var(--bg);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.4rem;
+            transition: background 0.2s;
+        }
+
+        .attach-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .username-setup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .username-modal {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .username-modal input {
+            width: 100%;
+            padding: 14px;
+            margin: 16px 0;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin: 0;
+                border-radius: 0;
+                height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Модальное окно для выбора имени -->
+<div id="username-setup" class="username-setup">
+    <div class="username-modal">
+        <h2>Выберите имя</h2>
+        <p>Оно будет видно всем в чате</p>
+        <input type="text" id="username-input" placeholder="Аноним123" maxlength="30">
+        <button class="primary" onclick="saveUsername()">Войти в чат</button>
+    </div>
+</div>
+
+<!-- Основной чат -->
+<div class="container" id="chat-container" style="display:none;">
+    <div class="chat-header">
+        <h2>Анонимный глобальный чат</h2>
+        <p>Все здесь — общайтесь свободно!</p>
+    </div>
+
+    <div class="chat-body" id="chat-window">
+        <ul id="messages"></ul>
+    </div>
+
+    <div class="chat-footer">
+        <form id="messageForm" class="message-input-area">
+            <label for="file-input" class="attach-btn">📎</label>
+            <input type="file" id="file-input" accept="image/*,video/*,.pdf,.doc,.docx,.txt">
+            <input id="msg-input" placeholder="Напишите сообщение..." autocomplete="off">
+            <button type="submit" class="send-btn">➤</button>
+        </form>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+<script>
+    // === ЗАМЕНИ НА СВОЮ КОНФИГУРАЦИЮ FIREBASE ===
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "your-project.firebaseapp.com",
+        databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+        projectId: "your-project",
+        storageBucket: "your-project.appspot.com",
+        messagingSenderId: "123456789",
+        appId: "1:123456789:web:abcdef123456"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const storage = firebase.storage();
+
+    let currentUsername = localStorage.getItem('anonUsername') || '';
+
+    // Если имя уже было — сразу показываем чат
+    if (currentUsername) {
+        document.getElementById('username-setup').style.display = 'none';
+        document.getElementById('chat-container').style.display = 'flex';
+        loadMessages();
+    }
+
+    // Сохранение имени и вход в чат
+    function saveUsername() {
+        let name = document.getElementById('username-input').value.trim();
+        if (!name) name = 'Аноним';
+        currentUsername = name;
+        localStorage.setItem('anonUsername', name);
+        document.getElementById('username-setup').style.display = 'none';
+        document.getElementById('chat-container').style.display = 'flex';
+        loadMessages();
+    }
+
+    // Загрузка сообщений
+    const msgRef = db.ref('anon_msgs').limitToLast(100);
+
+    function loadMessages() {
+        msgRef.on('child_added', snap => {
+            const msg = snap.val();
+            const isMy = msg.name === currentUsername;
+            const li = document.createElement('li');
+            li.className = 'message ' + (isMy ? 'my' : '');
+            li.innerHTML = `
+                <div class="username">${msg.name}</div>
+                <div class="bubble">
+                    ${msg.text ? msg.text.replace(/\n/g, '<br>') : ''}
+                    ${msg.fileUrl ? `<br><a href="${msg.fileUrl}" target="_blank" class="file-link">📎 Открыть файл</a>` : ''}
+                </div>
+            `;
+            document.getElementById('messages').appendChild(li);
+            document.getElementById('chat-window').scrollTop = document.getElementById('chat-window').scrollHeight;
+        });
+    }
+
+    // Отправка сообщения
+    document.getElementById('messageForm').onsubmit = e => {
+        e.preventDefault();
+        const text = document.getElementById('msg-input').value.trim();
+        const file = document.getElementById('file-input').files[0];
+
+        if (!text && !file) return;
+
+        if (file) {
+            const ref = storage.ref('anon_files/' + Date.now() + '_' + file.name);
+            ref.put(file).then(() => ref.getDownloadURL())
+                .then(url => sendMessage(text, url))
+                .catch(err => alert('Ошибка загрузки файла: ' + err.message));
+        } else {
+            sendMessage(text);
+        }
+    };
+
+    function sendMessage(text, fileUrl = null) {
+        db.ref('anon_msgs').push({
+            name: currentUsername,
+            text,
+            fileUrl,
+            timestamp: Date.now()
+        });
+        document.getElementById('msg-input').value = '';
+        document.getElementById('file-input').value = '';
+    }
+</script>
+</body>
+</html>
